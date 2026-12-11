@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Vision</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2'><path d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/></svg>">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <!-- Start screen: one tap enables camera, microphone and speech (browsers require a tap first) -->
+  <div id="start" class="start" role="dialog" aria-labelledby="start-title" aria-modal="true">
+    <div class="start-card">
+      <div class="start-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div>
+      <h1 id="start-title">Smart Vision</h1>
+      <p class="tagline">Your camera, described out loud.</p>
+      <ul class="start-features" aria-label="What Smart Vision does">
+        <li class="tone-teal"><span class="f-icon"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Describe</b> what’s around you</span></li>
+        <li class="tone-amber"><span class="f-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg></span><span><b>Read</b> signs, labels and pages</span></li>
+        <li class="tone-violet"><span class="f-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span><b>Recognise</b> the people you know</span></li>
+        <li class="tone-blue"><span class="f-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></span><span><b>Find</b> any object, guided by sound</span></li>
+      </ul>
+      <button id="start-btn" class="btn-primary" autofocus>Start</button>
+      <p class="hint">Press <kbd>Enter</kbd> to begin, then <kbd>Space</kbd> at any time to speak.</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </span>
+        <span class="brand-text"><b>Smart Vision</b><small>AI sight assistant</small></span>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" aria-selected="true" aria-controls="view-assist" id="tab-assist" data-view="assist">Assist</button>
+        <button role="tab" aria-selected="false" aria-controls="view-people" id="tab-people" data-view="people">People</button>
+        <button role="tab" aria-selected="false" aria-controls="view-help" id="tab-help" data-view="help">Help</button>
+      </nav>
+      <div class="top-actions">
+        <div class="chips">
+          <span class="chip" id="chip-ai" title="Scene AI (Gemini)"><i></i>AI: checking</span>
+          <span class="chip" id="chip-face" title="Face recognition (on this computer)"><i></i>Faces: loading</span>
+        </div>
+        <button class="icon-btn" id="btn-present" title="Presenter mode (P)" aria-keyshortcuts="P" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <span class="sr-only">Presenter mode</span>
+        </button>
+        <button class="icon-btn" id="btn-eyes" title="Eyes-closed mode (E)" aria-keyshortcuts="E" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5M7 13.5 5.5 16M17 13.5l1.5 2.5M12 14.5V17"/></svg>
+          <span class="sr-only">Eyes-closed mode</span>
+        </button>
+        <button class="icon-btn" id="btn-settings" title="Settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================= ASSIST ================= -->
+    <section id="view-assist" class="view" role="tabpanel" aria-labelledby="tab-assist">
+      <div class="layout">
+        <div class="camera-col">
+          <div class="camera" id="camera">
+            <video id="video" autoplay playsinline muted aria-label="Camera view"></video>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+            <div class="camera-msg" id="camera-msg">Camera is off</div>
+            <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="scanline" aria-hidden="true"></div>
+
+            <div class="cam-top">
+              <span class="live" id="live-badge"><i></i>Live</span>
+              <span class="mode-label" id="mode-label" hidden></span>
+              <button class="cam-btn" id="switch-cam" title="Switch camera">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 4.6 1.3M14.5 12.5A2.5 2.5 0 0 0 9.9 11.2"/></svg>
+                <span>Switch</span>
+              </button>
+            </div>
+
+            <div class="guide-hud" id="guide-hud" hidden aria-live="polite">
+              <div class="guide-dots" id="guide-dots" aria-hidden="true"></div>
+              <div id="guide-text"></div>
+            </div>
+
+            <!-- Captions are shown only in presenter mode (for the audience) -->
+            <div class="captions" id="captions" aria-hidden="true">
+              <p class="cap cap-you" id="cap-you" hidden></p>
+              <p class="cap cap-vision" id="cap-vision" hidden></p>
+            </div>
+          </div>
+          <div class="cam-tips" aria-hidden="true">
+            <span><kbd>Space</kbd> Speak</span>
+            <span><kbd>D</kbd> Describe</span>
+            <span><kbd>R</kbd> Read</span>
+            <span><kbd>F</kbd> Faces</span>
+            <span><kbd>O</kbd> Find</span>
+          </div>
+          <button class="present-exit" id="present-exit" hidden>Exit presenter mode <kbd>P</kbd></button>
+        </div>
+
+        <div class="panel-col">
+          <div class="result" aria-live="polite" aria-atomic="true">
+            <div class="result-head">
+              <span class="assistant" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              </span>
+              <div class="status" id="status">Ready</div>
+              <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <p class="result-text" id="result">Press a button, or press <kbd>Space</kbd> and say a command such as “describe”, “read this” or “who is here”.</p>
+          </div>
+
+          <div class="actions">
+            <button class="action tone-teal" id="btn-describe" aria-keyshortcuts="D">
+              <span class="a-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>
+              <span class="a-text"><span class="a-title">Describe scene</span><span class="a-sub">What’s around you</span></span>
+              <kbd>D</kbd>
+            </button>
+            <button class="action tone-amber" id="btn-read" aria-keyshortcuts="R">
+              <span class="a-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg></span>
+              <span class="a-text"><span class="a-title">Read text</span><span class="a-sub">Signs, labels, pages</span></span>
+              <kbd>R</kbd>
+            </button>
+            <button class="action tone-violet" id="btn-faces" aria-keyshortcuts="F">
+              <span class="a-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+              <span class="a-text"><span class="a-title">Who’s there?</span><span class="a-sub">Recognise people</span></span>
+              <kbd>F</kbd>
+            </button>
+            <button class="action tone-blue" id="btn-find" aria-keyshortcuts="O">
+              <span class="a-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></span>
+              <span class="a-text"><span class="a-title" id="find-label">Find object</span><span class="a-sub">Guided by sound</span></span>
+              <kbd>O</kbd>
+            </button>
+          </div>
+
+          <button class="action-mic" id="btn-mic" aria-keyshortcuts="Space">
+            <span class="mic-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </span>
+            <span id="mic-label">Speak a command</span>
+            <kbd>Space</kbd>
+          </button>
+
+          <div class="controls">
+            <label class="switch">
+              <input type="checkbox" id="handsfree" aria-keyshortcuts="H">
+              <span class="track" aria-hidden="true"></span>
+              <span class="switch-text">Hands-free <small>Say “Vision, …”</small></span>
+            </label>
+            <div class="ctrl-btns">
+              <button class="ctrl" id="btn-repeat" aria-keyshortcuts="Q" title="Repeat (Q)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg>
+                <span>Repeat</span>
+              </button>
+              <button class="ctrl" id="btn-stop" aria-keyshortcuts="Escape" title="Stop (Esc)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+                <span>Stop</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ask-row">
+            <svg class="ask-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+            <label for="ask-input" class="sr-only">Type a question about the camera view</label>
+            <input id="ask-input" type="text" placeholder="Ask anything about what the camera sees…" autocomplete="off">
+            <button class="ask-send" id="ask-send">
+              <span>Ask</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PEOPLE ================= -->
+    <section id="view-people" class="view" role="tabpanel" aria-labelledby="tab-people" hidden>
+      <!-- Locked by default: photos and names stay hidden until the PIN is entered -->
+      <div class="narrow lock-wrap" id="people-lock">
+        <form class="card lock-card" id="lock-form">
+          <div class="lock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          </div>
+          <h2 id="lock-title">People is private</h2>
+          <p class="muted" id="lock-text">Enter your PIN to see and manage saved faces. Recognition keeps working while this is locked.</p>
+          <label for="lock-pin" class="sr-only">PIN</label>
+          <input id="lock-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN">
+          <button class="btn-primary" id="lock-submit">Unlock</button>
+          <p class="form-msg" id="lock-msg" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="narrow" id="people-content" hidden>
+        <div class="people-head">
+          <h2>People I know</h2>
+          <div class="people-tools">
+            <button type="button" class="link-btn" id="change-pin">Change PIN</button>
+            <button type="button" class="ghost lock-btn" id="lock-now">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              Lock
+            </button>
+          </div>
+        </div>
+        <p class="online-note" id="online-note" hidden>
+          <b>Online version:</b> faces added here are kept only until the server restarts. To add someone permanently,
+          add them on your own computer, then upload the project again.
+        </p>
+        <p class="muted">The easiest way is <strong>Guided capture</strong>: it takes 5 photos from different angles and tells the person how to turn. You can also upload photos. I’ll crop the face automatically and skip photos where I can’t find one.</p>
+
+        <form id="add-form" class="card add-card">
+          <label for="person-name">Name</label>
+          <input id="person-name" type="text" placeholder="e.g. Adarsha" required autocomplete="off" list="names">
+          <datalist id="names"></datalist>
+          <div class="add-buttons">
+            <button type="button" class="btn-secondary" id="capture-face">Guided capture (5 photos)</button>
+            <label class="btn-secondary file-btn">
+              Upload photos
+              <input type="file" id="person-files" accept="image/*" multiple class="sr-only">
+            </label>
+          </div>
+          <p class="form-msg" id="add-msg" aria-live="polite"></p>
+        </form>
+
+        <div id="people-list" class="people-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ================= HELP ================= -->
+    <section id="view-help" class="view" role="tabpanel" aria-labelledby="tab-help" hidden>
+      <div class="narrow">
+        <h2>Voice commands</h2>
+        <p class="muted">Press <kbd>Space</kbd> (or the microphone button) and speak. In <strong>hands-free mode</strong>, short commands like “describe”, “read this” or “who is here” work on their own. For anything else, say “Vision” first, for example “Vision, what colour is this shirt?”. You can also say “Vision”, wait for the chime, then speak. The status line shows what it heard. If it often mishears you, speak a little slower, or use “Hey Vision”.</p>
+        <table class="cmds">
+          <tbody>
+            <tr><th>“Describe” · “What’s in front of me?” · “Where am I?”</th><td>Describes the scene</td></tr>
+            <tr><th>“Read this” · “What does it say?”</th><td>Reads text aloud</td></tr>
+            <tr><th>Follow-ups, e.g. “What’s the expiry date?” after reading</th><td>Remembers the last few answers, so you can ask more</td></tr>
+            <tr><th>“Who is here?” · “Who is this?”</th><td>Names people, with where they are, how far, and whether they’re smiling or facing you</td></tr>
+            <tr><th>“Find my keys” · “Where is my phone?”</th><td>Guides you to any object with voice and sound</td></tr>
+            <tr><th>“Remember this person” · “Remember this person as Ravi”</th><td>Guided capture: 5 photos with voice directions. For a new name it repeats what it heard: say “yes”, or spell it, e.g. “R A V I”</td></tr>
+            <tr><th>Any other question, e.g. “Is the light green?”</th><td>Answers about the camera view</td></tr>
+            <tr><th>“Repeat” · “Stop”</th><td>Repeat or stop speaking</td></tr>
+            <tr><th>“Faster” · “Slower”</th><td>Change speech speed</td></tr>
+            <tr><th>“Switch camera”</th><td>Front / back camera</td></tr>
+            <tr><th>“Hands-free on” · “Stop listening”</th><td>Turn hands-free mode on or off</td></tr>
+            <tr><th>“Teach my voice”</th><td>Say “Vision” 3 times so it learns how Chrome hears you (also in Settings)</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Keyboard</h2>
+        <table class="cmds">
+          <tbody>
+            <tr><th><kbd>Space</kbd></th><td>Speak a command</td></tr>
+            <tr><th><kbd>D</kbd> / <kbd>R</kbd> / <kbd>F</kbd></th><td>Describe / Read / Faces</td></tr>
+            <tr><th><kbd>O</kbd></th><td>Find an object (type it first, or say it)</td></tr>
+            <tr><th><kbd>Q</kbd></th><td>Repeat last answer</td></tr>
+            <tr><th><kbd>H</kbd></th><td>Hands-free on/off</td></tr>
+            <tr><th><kbd>P</kbd></th><td>Presenter mode: full-screen camera with large captions, for a projector</td></tr>
+            <tr><th><kbd>E</kbd></th><td>Eyes-closed mode: the screen goes dark, so you use it by voice alone</td></tr>
+            <tr><th><kbd>Esc</kbd></th><td>Stop speaking</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Finding objects</h2>
+        <p class="muted">Say “Find my keys” and hold the camera steady for a moment. Then sweep it slowly. You’ll hear directions (“a little left”, “straight ahead”) and a beacon that ticks faster as the object gets centred and higher as you get closer. With headphones, the beacon comes from the object’s side. Say “Stop” to cancel.</p>
+
+        <h2>Presenting</h2>
+        <p class="muted"><strong>Presenter mode</strong> (<kbd>P</kbd>) fills the screen with the camera, shows large live captions of what was said and answered, and draws the face and object boxes, so a whole room can follow. <strong>Eyes-closed mode</strong> (<kbd>E</kbd>) darkens the screen except for the captions: let a volunteer close their eyes and try finding an object or reading a sign using only their voice and ears.</p>
+        <p class="muted small">Scene description and reading use Google Gemini (images are sent to Google). Face recognition runs entirely on this computer.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Eyes-closed mode: everything dark except captions, so the audience can follow while a volunteer uses voice only -->
+  <div class="eyes" id="eyes" hidden role="dialog" aria-label="Eyes-closed mode">
+    <div class="eyes-top">
+      <span class="eyes-title">Eyes-closed mode</span>
+      <span class="eyes-timer" id="eyes-timer">0:00</span>
+    </div>
+    <div class="eyes-center">
+      <div class="eyes-pulse" id="eyes-pulse" aria-hidden="true"></div>
+      <p class="eyes-you" id="eyes-you"></p>
+      <p class="eyes-vision" id="eyes-vision">Press Space and speak. Try: “What’s in front of me?”</p>
+    </div>
+    <button class="eyes-exit" id="eyes-exit">Open my eyes <kbd>E</kbd></button>
+  </div>
+
+  <!-- Settings -->
+  <dialog class="settings" id="settings" aria-labelledby="settings-title">
+    <form method="dialog" class="settings-inner">
+      <div class="settings-head">
+        <h2 id="settings-title">Settings</h2>
+        <button class="icon-btn" value="close" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="set-group">
+        <h3>Voice</h3>
+        <div class="voice-row">
+          <label for="voice">Voice</label>
+          <select id="voice"></select>
+          <button type="button" class="ghost" id="voice-test">Test</button>
+        </div>
+        <div class="rate">
+          <label for="rate">Speed</label>
+          <input type="range" id="rate" min="0.6" max="1.8" step="0.1" value="1">
+          <output id="rate-out" for="rate">1.0×</output>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <h3>Wake word</h3>
+        <div class="wake-row">
+          <p class="wake-text">Hands-free answers to <b>“Vision”</b>. <span id="wake-learned">If it mishears you, teach it how you say it.</span></p>
+          <button type="button" class="ghost" id="wake-train">Teach my voice</button>
+        </div>
+        <button type="button" class="link-btn wake-reset" id="wake-reset" hidden>Forget learned words</button>
+      </div>
+
+      <div class="set-group">
+        <h3>Display</h3>
+        <label class="switch">
+          <input type="checkbox" id="large-text">
+          <span class="track" aria-hidden="true"></span>
+          <span>Large text</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="high-contrast">
+          <span class="track" aria-hidden="true"></span>
+          <span>High contrast</span>
+        </label>
+      </div>
+      <p class="muted small">Settings are saved on this device.</p>
+    </form>
+  </dialog>
+
+  <script src="vendor/face-api.js"></script>
+  <script src="app.js"></script>
+  <script src="hearing.js"></script>
+  <script src="people.js"></script>
+  <script src="finder.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

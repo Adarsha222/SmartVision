@@ -1,0 +1,1 @@
+# Smart Vision uses only Python's standard library; no packages to install.

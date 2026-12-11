@@ -1,0 +1,18 @@
+# Render settings for Smart Vision (render.com → New → Blueprint, then pick this repository).
+# The three secrets are asked for when you create the service; they are never stored in the code.
+services:
+  - type: web
+    name: smart-vision
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: GEMINI_API_KEY      # your Gemini key
+        sync: false
+      - key: SITE_PASSWORD       # the password for opening the website
+        sync: false
+      - key: PEOPLE_PIN          # 4 to 8 digits, unlocks the People section
+        sync: false
